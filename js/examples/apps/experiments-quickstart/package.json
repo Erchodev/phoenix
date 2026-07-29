@@ -1,0 +1,25 @@
+{
+  "name": "experiments-quickstart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Phoenix Datasets & Experiments Tutorial - TypeScript",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^3.0.88",
+    "@arizeai/openinference-semantic-conventions": "^2.5.0",
+    "@arizeai/phoenix-client": "workspace:*",
+    "@arizeai/phoenix-evals": "workspace:*",
+    "@arizeai/phoenix-otel": "workspace:*",
+    "@opentelemetry/api": "^1.9.1",
+    "ai": "^6.0.235",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
+  }
+}
