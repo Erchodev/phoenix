@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f9c36a88991d09a0c5f0f8caa7f9d09e>>
+ * @generated SignedSource<<df7accebbbbafbd2594e877feb7739e1>>
  * @lightSyntaxTransform
  */
 
@@ -56,6 +56,17 @@ export type ExperimentCompareTable_comparisons$data = {
             readonly id: string;
             readonly latencyMs: number;
             readonly output: any | null;
+            readonly rating: {
+              readonly band: string;
+              readonly breakdown: ReadonlyArray<{
+                readonly contribution: number;
+                readonly name: string;
+                readonly score: number;
+                readonly weight: number;
+                readonly weightShare: number;
+              }>;
+              readonly score: number;
+            } | null;
             readonly repetitionNumber: number;
             readonly trace: {
               readonly projectId: string;
@@ -198,14 +209,14 @@ v6 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "name",
+  "name": "score",
   "storageKey": null
 },
 v7 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "score",
+  "name": "name",
   "storageKey": null
 },
 v8 = {
@@ -481,6 +492,59 @@ return {
                         {
                           "alias": null,
                           "args": null,
+                          "concreteType": "ExampleRating",
+                          "kind": "LinkedField",
+                          "name": "rating",
+                          "plural": false,
+                          "selections": [
+                            (v6/*:: as any*/),
+                            {
+                              "alias": null,
+                              "args": null,
+                              "kind": "ScalarField",
+                              "name": "band",
+                              "storageKey": null
+                            },
+                            {
+                              "alias": null,
+                              "args": null,
+                              "concreteType": "RatingBreakdownEntry",
+                              "kind": "LinkedField",
+                              "name": "breakdown",
+                              "plural": true,
+                              "selections": [
+                                (v7/*:: as any*/),
+                                (v6/*:: as any*/),
+                                {
+                                  "alias": null,
+                                  "args": null,
+                                  "kind": "ScalarField",
+                                  "name": "weight",
+                                  "storageKey": null
+                                },
+                                {
+                                  "alias": null,
+                                  "args": null,
+                                  "kind": "ScalarField",
+                                  "name": "weightShare",
+                                  "storageKey": null
+                                },
+                                {
+                                  "alias": null,
+                                  "args": null,
+                                  "kind": "ScalarField",
+                                  "name": "contribution",
+                                  "storageKey": null
+                                }
+                              ],
+                              "storageKey": null
+                            }
+                          ],
+                          "storageKey": null
+                        },
+                        {
+                          "alias": null,
+                          "args": null,
                           "concreteType": "ExperimentRunAnnotationConnection",
                           "kind": "LinkedField",
                           "name": "annotations",
@@ -503,8 +567,8 @@ return {
                                   "plural": false,
                                   "selections": [
                                     (v1/*:: as any*/),
-                                    (v6/*:: as any*/),
                                     (v7/*:: as any*/),
+                                    (v6/*:: as any*/),
                                     (v8/*:: as any*/),
                                     {
                                       "alias": null,
@@ -650,7 +714,7 @@ return {
                       "plural": false,
                       "selections": [
                         (v1/*:: as any*/),
-                        (v6/*:: as any*/),
+                        (v7/*:: as any*/),
                         {
                           "alias": null,
                           "args": null,
@@ -787,7 +851,7 @@ return {
                       "name": "node",
                       "plural": false,
                       "selections": [
-                        (v6/*:: as any*/),
+                        (v7/*:: as any*/),
                         {
                           "alias": null,
                           "args": null,
@@ -799,7 +863,7 @@ return {
                             {
                               "kind": "InlineFragment",
                               "selections": [
-                                (v6/*:: as any*/),
+                                (v7/*:: as any*/),
                                 (v11/*:: as any*/),
                                 {
                                   "alias": null,
@@ -810,7 +874,7 @@ return {
                                   "plural": true,
                                   "selections": [
                                     (v8/*:: as any*/),
-                                    (v7/*:: as any*/)
+                                    (v6/*:: as any*/)
                                   ],
                                   "storageKey": null
                                 }
@@ -821,7 +885,7 @@ return {
                             {
                               "kind": "InlineFragment",
                               "selections": [
-                                (v6/*:: as any*/),
+                                (v7/*:: as any*/),
                                 (v11/*:: as any*/),
                                 (v12/*:: as any*/),
                                 (v13/*:: as any*/)
@@ -832,7 +896,7 @@ return {
                             {
                               "kind": "InlineFragment",
                               "selections": [
-                                (v6/*:: as any*/),
+                                (v7/*:: as any*/),
                                 (v11/*:: as any*/),
                                 {
                                   "alias": null,
@@ -872,6 +936,6 @@ return {
 };
 })();
 
-(node as any).hash = "33ea7d0490310d4c56e46aaad74e779c";
+(node as any).hash = "370a009fd89f39a0526104951a402ff0";
 
 export default node;

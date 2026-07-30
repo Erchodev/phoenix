@@ -29,12 +29,14 @@ import {
   Icons,
   Modal,
   ModalOverlay,
+  Text,
   Tooltip,
   TooltipArrow,
   TooltipTrigger,
   View,
 } from "@phoenix/components";
 import type { AnnotationConfig } from "@phoenix/components/annotation";
+import { RatingBadge } from "@phoenix/components/core/badge/RatingBadge";
 import { Truncate } from "@phoenix/components/core/utility/Truncate";
 import {
   calculateAnnotationListHeight,
@@ -192,6 +194,11 @@ export function ExperimentCompareTable(props: ExampleCompareTableProps) {
                         tokens
                         cost
                       }
+                    }
+                    rating {
+                      score
+                      band
+                      breakdown { name score weight weightShare contribution }
                     }
                     annotations {
                       edges {
@@ -946,6 +953,29 @@ function ExperimentRunOutputCell({
   const hasTrace = traceId != null && projectId != null;
   const runControls = (
     <>
+      {run?.rating ? (
+        <TooltipTrigger>
+          <RatingBadge score={run.rating.score} band={run.rating.band} />
+          <Tooltip>
+            <TooltipArrow />
+            <Flex direction="column" gap="size-50">
+              {run.rating.breakdown.map((entry) => (
+                <Flex
+                  key={entry.name}
+                  direction="row"
+                  gap="size-100"
+                  justifyContent="space-between"
+                >
+                  <Text size="XS">{entry.name}</Text>
+                  <Text size="XS" color="text-700">
+                    {`${entry.score.toFixed(2)} × ${Math.round(entry.weightShare * 100)}% = ${entry.contribution.toFixed(2)}`}
+                  </Text>
+                </Flex>
+              ))}
+            </Flex>
+          </Tooltip>
+        </TooltipTrigger>
+      ) : null}
       {experimentRepetitionCount > 1 ? (
         <ExperimentRepetitionSelector
           repetitionNumber={selectedRepetitionNumber}
