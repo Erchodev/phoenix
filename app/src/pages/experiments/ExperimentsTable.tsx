@@ -34,6 +34,7 @@ import {
   View,
 } from "@phoenix/components";
 import { AnnotationColorSwatch } from "@phoenix/components/annotation";
+import { RatingBadge } from "@phoenix/components/core/badge/RatingBadge";
 import { CopyToClipboardButton } from "@phoenix/components/core/copy/CopyToClipboardButton";
 import { DebouncedSearch } from "@phoenix/components/core/field/DebouncedSearch";
 import { ProgressCircle } from "@phoenix/components/core/progress";
@@ -255,6 +256,12 @@ export function ExperimentsTable({
                   count
                   errorCount
                 }
+                rating {
+                  score
+                  band
+                  nExamplesRated
+                  nExamplesTotal
+                }
                 user {
                   username
                   profilePictureUrl
@@ -437,6 +444,19 @@ export function ExperimentsTable({
             ))}
           </OverflowRow>
         );
+      },
+    },
+    {
+      header: "rating",
+      accessorKey: "rating",
+      size: 110,
+      enableSorting: false,
+      cell: ({ row }) => {
+        const rating = row.original.rating;
+        if (!rating) {
+          return <Text color="text-700">--</Text>;
+        }
+        return <RatingBadge score={rating.score} band={rating.band} />;
       },
     },
   ];

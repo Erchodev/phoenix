@@ -28,6 +28,7 @@ import {
   View,
 } from "@phoenix/components";
 import { JSONBlock } from "@phoenix/components/code";
+import { RatingBadge } from "@phoenix/components/core/badge/RatingBadge";
 import { CopyToClipboardButton } from "@phoenix/components/core/copy";
 import { Skeleton } from "@phoenix/components/core/loading";
 import { LoadMoreButton } from "@phoenix/components/core/LoadMoreButton";
@@ -416,6 +417,12 @@ function ExperimentDetailsDialogContent({
             runCount
             expectedRunCount
             averageRunLatencyMs
+            rating {
+              score
+              band
+              nExamplesRated
+              nExamplesTotal
+            }
             project {
               id
             }
@@ -602,6 +609,20 @@ function ExperimentDetailsDialogContent({
                 {experiment.costSummary?.total?.tokens != null && (
                   <DetailRow label="Total Tokens">
                     {intFormatter(experiment.costSummary.total.tokens)}
+                  </DetailRow>
+                )}
+                {experiment.rating != null && (
+                  <DetailRow label="Rating">
+                    <Flex direction="row" gap="size-100" alignItems="center">
+                      <RatingBadge
+                        score={experiment.rating.score}
+                        band={experiment.rating.band}
+                        showLabel
+                      />
+                      <Text size="S" color="text-700">
+                        {`${experiment.rating.nExamplesRated} / ${experiment.rating.nExamplesTotal} examples rated`}
+                      </Text>
+                    </Flex>
                   </DetailRow>
                 )}
                 {experiment.metadata != null && (

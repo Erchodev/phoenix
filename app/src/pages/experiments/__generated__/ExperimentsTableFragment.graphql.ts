@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4eaeab798f70be49bd132345482c0968>>
+ * @generated SignedSource<<eec60fc9d4e621447ed7bb125e544fff>>
  * @lightSyntaxTransform
  */
 
@@ -62,6 +62,12 @@ export type ExperimentsTableFragment$data = {
         readonly name: string;
         readonly project: {
           readonly id: string;
+        } | null;
+        readonly rating: {
+          readonly band: string;
+          readonly nExamplesRated: number;
+          readonly nExamplesTotal: number;
+          readonly score: number;
         } | null;
         readonly repetitions: number;
         readonly runCount: number;
@@ -422,6 +428,45 @@ return {
                 {
                   "alias": null,
                   "args": null,
+                  "concreteType": "ExperimentRating",
+                  "kind": "LinkedField",
+                  "name": "rating",
+                  "plural": false,
+                  "selections": [
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "score",
+                      "storageKey": null
+                    },
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "band",
+                      "storageKey": null
+                    },
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "nExamplesRated",
+                      "storageKey": null
+                    },
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "nExamplesTotal",
+                      "storageKey": null
+                    }
+                  ],
+                  "storageKey": null
+                },
+                {
+                  "alias": null,
+                  "args": null,
                   "concreteType": "User",
                   "kind": "LinkedField",
                   "name": "user",
@@ -527,6 +572,6 @@ return {
 };
 })();
 
-(node as any).hash = "13f75158c220eb8e198b35d2c30bba40";
+(node as any).hash = "8182b8dfaf958ec11dbfed0b9779093e";
 
 export default node;
