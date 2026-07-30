@@ -21,6 +21,7 @@ from phoenix.server.api.types.CostBreakdown import CostBreakdown
 from phoenix.server.api.types.DatasetSplit import DatasetSplit
 from phoenix.server.api.types.DatasetVersion import DatasetVersion
 from phoenix.server.api.types.ExperimentAnnotationSummary import ExperimentAnnotationSummary
+from phoenix.server.api.types.ExperimentRating import ExperimentRating
 from phoenix.server.api.types.ExperimentRun import ExperimentRun
 from phoenix.server.api.types.pagination import (
     ConnectionArgs,
@@ -326,6 +327,10 @@ class Experiment(Node):
                 (experiment_id, requested_annotation_name)
             )
         ]
+
+    @strawberry.field
+    async def rating(self, info: Info[Context, None]) -> Optional[ExperimentRating]:
+        return await info.context.data_loaders.experiment_ratings.load(self.id)
 
     @strawberry.field
     async def error_rate(self, info: Info[Context, None]) -> Optional[float]:

@@ -1747,6 +1747,7 @@ type Experiment implements Node {
   """
   expectedRunCount: Int!
   annotationSummaries(annotationName: String): [ExperimentAnnotationSummary!]!
+  rating: ExperimentRating
   errorRate: Float
   averageRunLatencyMs: Float
   project: Project
@@ -1906,6 +1907,13 @@ union ExperimentLogWorkItemId = TaskWorkItemId | EvalWorkItemId
 
 type ExperimentMutationPayload {
   experiments: [Experiment!]!
+}
+
+type ExperimentRating {
+  score: Float!
+  band: String!
+  nExamplesRated: Int!
+  nExamplesTotal: Int!
 }
 
 type ExperimentRepeatedRunGroup implements Node {

@@ -1845,3 +1845,56 @@ class TestExperimentRunRating:
         assert rating["score"] == 0.0
         assert rating["band"] == "needs_rework"
         assert [b["name"] for b in rating["breakdown"]] == ["groundedness"]
+
+
+class TestExperimentRating:
+    async def test_experiment_rating_is_mean_of_run_ratings(
+        self,
+        gql_client: AsyncGraphQLClient,
+        experiment_with_weighted_evaluators: dict[str, int],
+    ) -> None:
+        experiment_gid = str(
+            GlobalID(
+                type_name="Experiment",
+                node_id=str(experiment_with_weighted_evaluators["experiment_id"]),
+            )
+        )
+        query = """
+          query ($id: ID!) {
+            node(id: $id) {
+              ... on Experiment {
+                rating { score band nExamplesRated nExamplesTotal }
+              }
+            }
+          }
+        """
+        response = await gql_client.execute(query, {"id": experiment_gid})
+        assert not response.errors
+        # run 1 rating = 0.75, run 2 rating = 0.0 -> mean 0.375
+        assert response.data == {
+            "node": {
+                "rating": {
+                    "score": 0.375,
+                    "band": "needs_rework",
+                    "nExamplesRated": 2,
+                    "nExamplesTotal": 2,
+                }
+            }
+        }
+
+    async def test_experiment_rating_is_null_without_weighted_evaluators(
+        self,
+        gql_client: AsyncGraphQLClient,
+        dataset_with_experiment_runs: None,
+    ) -> None:
+        experiment_gid = str(GlobalID(type_name="Experiment", node_id="1"))
+        query = """
+          query ($id: ID!) {
+            node(id: $id) {
+              ... on Experiment { rating { score } }
+            }
+          }
+        """
+        response = await gql_client.execute(query, {"id": experiment_gid})
+        assert not response.errors
+        assert response.data == {"node": {"rating": None}}

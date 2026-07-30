@@ -44,6 +44,7 @@ from .experiment_dataset_splits import ExperimentDatasetSplitsDataLoader
 from .experiment_error_rates import ExperimentErrorRatesDataLoader
 from .experiment_expected_run_counts import ExperimentExpectedRunCountsDataLoader
 from .experiment_jobs import ExperimentJobsDataLoader
+from .experiment_ratings import ExperimentRatingsDataLoader
 from .experiment_repeated_run_group_annotation_summaries import (
     ExperimentRepeatedRunGroupAnnotationSummariesDataLoader,
 )
@@ -195,6 +196,7 @@ class DataLoaders:
     experiment_error_rates: ExperimentErrorRatesDataLoader
     experiment_job_fields: TableFieldsDataLoader
     experiment_jobs: ExperimentJobsDataLoader
+    experiment_ratings: ExperimentRatingsDataLoader
     experiment_expected_run_counts: ExperimentExpectedRunCountsDataLoader
     last_experiment_errors: LastExperimentErrorsDataLoader
     experiment_fields: TableFieldsDataLoader
@@ -357,6 +359,7 @@ def build_data_loaders(
         experiment_error_rates=ExperimentErrorRatesDataLoader(db),
         experiment_job_fields=TableFieldsDataLoader(db, models.ExperimentJob),
         experiment_jobs=ExperimentJobsDataLoader(db),
+        experiment_ratings=ExperimentRatingsDataLoader(db),
         experiment_expected_run_counts=ExperimentExpectedRunCountsDataLoader(db),
         last_experiment_errors=LastExperimentErrorsDataLoader(db),
         experiment_fields=TableFieldsDataLoader(db, models.Experiment),
