@@ -3145,6 +3145,7 @@ class DatasetEvaluators(HasId):
     )
     name: Mapped[Identifier] = mapped_column(_Identifier, nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    weight: Mapped[Optional[float]] = mapped_column(nullable=True)
     output_configs: Mapped[Optional[list[OutputConfigType]]] = mapped_column(
         _OutputConfigList, nullable=True
     )
