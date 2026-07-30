@@ -50,28 +50,30 @@ def compute_example_rating(
     weight <= 0, or with no score present, is excluded rather than treated
     as a zero -- a missing field (e.g. no reference answer) must not drag
     the score down."""
-    present = {
-        name: scores[name]
+    present: Dict[str, float] = {
+        name: value
         for name, weight in weights.items()
-        if weight > 0 and scores.get(name) is not None
+        if weight > 0 and (value := scores.get(name)) is not None
     }
     if not present:
         return None
     weight_sum = sum(weights[name] for name in present)
     if weight_sum <= 0:
         return None
-    score = sum(present[name] * weights[name] for name in present) / weight_sum  # type: ignore[operator]
+    mean_score = sum(present[name] * weights[name] for name in present) / weight_sum
     breakdown = [
         RatingBreakdownEntry(
             name=name,
-            score=present[name],  # type: ignore[arg-type]
+            score=present[name],
             weight=weights[name],
             weight_share=round(weights[name] / weight_sum, 4),
-            contribution=round(present[name] * weights[name] / weight_sum, 4),  # type: ignore[operator]
+            contribution=round(present[name] * weights[name] / weight_sum, 4),
         )
         for name in sorted(present, key=lambda n: -weights[n])
     ]
-    return ExampleRating(score=round(score, 4), band=classify_band(score), breakdown=breakdown)
+    return ExampleRating(
+        score=round(mean_score, 4), band=classify_band(mean_score), breakdown=breakdown
+    )
 
 
 def compute_experiment_rating(

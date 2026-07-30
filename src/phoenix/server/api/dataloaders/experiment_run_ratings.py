@@ -48,8 +48,10 @@ class ExperimentRunRatingsDataLoader(DataLoader[Key, Result]):
                         models.DatasetEvaluators.weight.is_not(None),
                     )
                 )
-                for row in weight_rows:
-                    weights_by_dataset[row.dataset_id][row.name.root] = row.weight
+                for weight_row in weight_rows:
+                    weights_by_dataset[weight_row.dataset_id][weight_row.name.root] = (
+                        weight_row.weight
+                    )
 
             scores_by_run: defaultdict[int, dict[str, Optional[float]]] = defaultdict(dict)
             score_rows = await session.execute(
@@ -59,8 +61,8 @@ class ExperimentRunRatingsDataLoader(DataLoader[Key, Result]):
                     models.ExperimentRunAnnotation.score,
                 ).where(models.ExperimentRunAnnotation.experiment_run_id.in_(run_ids))
             )
-            for row in score_rows:
-                scores_by_run[row.experiment_run_id][row.name] = row.score
+            for score_row in score_rows:
+                scores_by_run[score_row.experiment_run_id][score_row.name] = score_row.score
 
         results: list[Result] = []
         for run_id in run_ids:

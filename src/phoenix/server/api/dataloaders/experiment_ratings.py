@@ -32,7 +32,7 @@ class ExperimentRatingsDataLoader(DataLoader[Key, Result]):
                 )
             )
             dataset_id_by_experiment: dict[int, int] = {
-                row.id: row.dataset_id for row in experiment_rows
+                experiment_row.id: experiment_row.dataset_id for experiment_row in experiment_rows
             }
             dataset_ids = set(dataset_id_by_experiment.values())
 
@@ -48,8 +48,10 @@ class ExperimentRatingsDataLoader(DataLoader[Key, Result]):
                         models.DatasetEvaluators.weight.is_not(None),
                     )
                 )
-                for row in weight_rows:
-                    weights_by_dataset[row.dataset_id][row.name.root] = row.weight
+                for weight_row in weight_rows:
+                    weights_by_dataset[weight_row.dataset_id][weight_row.name.root] = (
+                        weight_row.weight
+                    )
 
             run_rows = await session.execute(
                 select(models.ExperimentRun.id, models.ExperimentRun.experiment_id).where(
@@ -58,9 +60,9 @@ class ExperimentRatingsDataLoader(DataLoader[Key, Result]):
             )
             run_ids_by_experiment: defaultdict[int, list[int]] = defaultdict(list)
             all_run_ids: list[int] = []
-            for row in run_rows:
-                run_ids_by_experiment[row.experiment_id].append(row.id)
-                all_run_ids.append(row.id)
+            for run_row in run_rows:
+                run_ids_by_experiment[run_row.experiment_id].append(run_row.id)
+                all_run_ids.append(run_row.id)
 
             scores_by_run: defaultdict[int, dict[str, Optional[float]]] = defaultdict(dict)
             if all_run_ids:
@@ -71,8 +73,8 @@ class ExperimentRatingsDataLoader(DataLoader[Key, Result]):
                         models.ExperimentRunAnnotation.score,
                     ).where(models.ExperimentRunAnnotation.experiment_run_id.in_(all_run_ids))
                 )
-                for row in score_rows:
-                    scores_by_run[row.experiment_run_id][row.name] = row.score
+                for score_row in score_rows:
+                    scores_by_run[score_row.experiment_run_id][score_row.name] = score_row.score
 
         results: list[Result] = []
         for experiment_id in experiment_ids:
