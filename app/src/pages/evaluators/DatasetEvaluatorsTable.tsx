@@ -209,6 +209,7 @@ const readRow = (row: DatasetEvaluatorsTable_row$key) => {
         id
         name
         description
+        weight
         updatedAt
         user {
           username
@@ -359,6 +360,20 @@ export const DatasetEvaluatorsTable = ({
         size: 320,
       },
       {
+        header: "weight",
+        accessorKey: "weight",
+        size: 90,
+        enableSorting: false,
+        cell: ({ getValue }) => {
+          const value = getValue() as number | null;
+          return (
+            <Text color={value == null ? "text-700" : undefined}>
+              {value ?? "unweighted"}
+            </Text>
+          );
+        },
+      },
+      {
         header: "language",
         accessorKey: "language",
         size: 110,
@@ -472,6 +487,7 @@ export const DatasetEvaluatorsTable = ({
             datasetId={datasetId}
             evaluatorKind={row.original.evaluator.kind}
             evaluatorName={row.original.name}
+            currentWeight={row.original.weight}
             updateConnectionIds={updateConnectionIds}
           />
         ),

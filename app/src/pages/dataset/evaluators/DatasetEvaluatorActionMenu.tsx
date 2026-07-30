@@ -17,9 +17,11 @@ import { EditLLMDatasetEvaluatorSlideover } from "@phoenix/components/dataset/Ed
 import { StopPropagation } from "@phoenix/components/StopPropagation";
 
 import { DeleteDatasetEvaluatorDialog } from "./DeleteDatasetEvaluatorDialog";
+import { SetDatasetEvaluatorWeightDialog } from "./SetDatasetEvaluatorWeightDialog";
 
 enum DatasetEvaluatorAction {
   EDIT = "edit",
+  WEIGHT = "weight",
   DELETE = "delete",
 }
 
@@ -28,15 +30,18 @@ export function DatasetEvaluatorActionMenu({
   datasetEvaluatorId,
   evaluatorKind,
   evaluatorName,
+  currentWeight,
   updateConnectionIds,
 }: {
   datasetId: string;
   datasetEvaluatorId: string;
   evaluatorKind: "LLM" | "CODE" | "BUILTIN";
   evaluatorName: string;
+  currentWeight: number | null;
   updateConnectionIds?: string[];
 }) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isWeightDialogOpen, setIsWeightDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   return (
     <StopPropagation>
@@ -54,6 +59,9 @@ export function DatasetEvaluatorActionMenu({
                 case DatasetEvaluatorAction.EDIT:
                   setIsEditDialogOpen(true);
                   break;
+                case DatasetEvaluatorAction.WEIGHT:
+                  setIsWeightDialogOpen(true);
+                  break;
                 case DatasetEvaluatorAction.DELETE:
                   setIsDeleteDialogOpen(true);
                   break;
@@ -69,6 +77,17 @@ export function DatasetEvaluatorActionMenu({
               >
                 <Icon svg={<Icons.Edit2 />} />
                 <Text>Edit</Text>
+              </Flex>
+            </MenuItem>
+            <MenuItem id={DatasetEvaluatorAction.WEIGHT}>
+              <Flex
+                direction="row"
+                gap="size-75"
+                justifyContent="start"
+                alignItems="center"
+              >
+                <Icon svg={<Icons.Scale />} />
+                <Text>Set Weight</Text>
               </Flex>
             </MenuItem>
             <MenuItem id={DatasetEvaluatorAction.DELETE}>
@@ -110,6 +129,13 @@ export function DatasetEvaluatorActionMenu({
           updateConnectionIds={updateConnectionIds}
         />
       )}
+      <SetDatasetEvaluatorWeightDialog
+        datasetEvaluatorId={datasetEvaluatorId}
+        evaluatorName={evaluatorName}
+        currentWeight={currentWeight}
+        isOpen={isWeightDialogOpen}
+        onOpenChange={setIsWeightDialogOpen}
+      />
       <DeleteDatasetEvaluatorDialog
         datasetEvaluatorId={datasetEvaluatorId}
         evaluatorName={evaluatorName}

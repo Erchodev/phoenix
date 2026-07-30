@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<34920f9efbbbbd35341ccad9390bb6e4>>
+ * @generated SignedSource<<1a2fcbddc31f6f5e4ad4d0f0e52b5cae>>
  * @lightSyntaxTransform
  */
 
@@ -48,6 +48,7 @@ export type DatasetEvaluatorsTable_row$data = {
     readonly profilePictureUrl: string | null;
     readonly username: string;
   } | null;
+  readonly weight: number | null;
   readonly " $fragmentType": "DatasetEvaluatorsTable_row";
 };
 export type DatasetEvaluatorsTable_row$key = {
@@ -60,6 +61,6 @@ const node: ReaderInlineDataFragment = {
   "name": "DatasetEvaluatorsTable_row"
 };
 
-(node as any).hash = "9293ad736f30aa525b9fc37dc9a49802";
+(node as any).hash = "794a2a7a69b150f3d157f4e9f8567be8";
 
 export default node;

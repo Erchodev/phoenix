@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<edf5bc42e18a71ee1a4d597806936ffe>>
+ * @generated SignedSource<<fb1d881d6dfce3e50c4104aa746e5133>>
  * @lightSyntaxTransform
  */
 
@@ -153,6 +153,13 @@ return {
                       "args": null,
                       "kind": "ScalarField",
                       "name": "description",
+                      "storageKey": null
+                    },
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "weight",
                       "storageKey": null
                     },
                     (v3/*:: as any*/),
