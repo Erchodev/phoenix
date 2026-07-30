@@ -1024,6 +1024,13 @@ async def async_resume_evaluation(
     )
 
 
+from phoenix.client.experiments.weighted import (  # noqa: E402
+    async_run_weighted_experiment,
+    async_set_dataset_evaluator_weights,
+    run_weighted_experiment,
+    set_dataset_evaluator_weights,
+)
+
 __all__ = [
     "run_experiment",
     "async_run_experiment",
@@ -1036,4 +1043,8 @@ __all__ = [
     "evaluate_experiment",
     "async_evaluate_experiment",
     "create_evaluator",
+    "run_weighted_experiment",
+    "async_run_weighted_experiment",
+    "set_dataset_evaluator_weights",
+    "async_set_dataset_evaluator_weights",
 ]

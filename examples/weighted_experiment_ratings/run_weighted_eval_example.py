@@ -2,10 +2,10 @@
 
 No LLM / API key required -- the "task" and "evaluators" below are plain
 Python heuristics over a tiny toy dataset, so the whole thing runs offline
-in a few seconds. The point is to demonstrate the *pattern* (weight
-registration via GraphQL, custom evaluators passed to run_experiment, and
-where the resulting rating shows up), which is identical whether your
-task/evaluators are heuristics like these or real LLM calls.
+in a few seconds. The point is to demonstrate the *pattern* -- custom
+evaluators plus a weights dict, one call to `run_weighted_experiment` --
+which is identical whether your task/evaluators are heuristics like these
+or real LLM calls.
 
 Usage:
     # 1. Have a Phoenix server from this fork running, e.g.:
@@ -18,10 +18,9 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
 import pandas as pd
 from phoenix.client import AsyncClient
-from phoenix.client.experiments import async_run_experiment
+from phoenix.client.experiments import async_run_weighted_experiment
 
 PHOENIX_BASE_URL = "http://localhost:6006/"
 
@@ -52,7 +51,9 @@ DATASET_ROWS = [
 ]
 
 # indicator name -> weight. Keyword coverage matters most, staying on
-# topic matters some, conciseness is a weak tiebreaker signal.
+# topic matters some, conciseness is a weak tiebreaker signal. This is
+# the *entire* weight configuration -- run_weighted_experiment below
+# handles registering it, no manual GraphQL required.
 WEIGHTS = {"keyword_coverage": 3.0, "on_topic": 2.0, "conciseness": 1.0}
 
 
@@ -81,73 +82,6 @@ def conciseness(output: dict) -> dict:
     return {"score": round(score, 2), "label": f"{length} chars"}
 
 
-def _gql(query: str, variables: dict) -> dict:
-    resp = httpx.post(
-        f"{PHOENIX_BASE_URL}graphql", json={"query": query, "variables": variables}, timeout=30
-    )
-    resp.raise_for_status()
-    payload = resp.json()
-    if payload.get("errors"):
-        raise RuntimeError(f"GraphQL error: {payload['errors']}")
-    return payload["data"]
-
-
-def register_weighted_indicators(dataset_id: str) -> None:
-    """Idempotent: safe to re-run against a dataset that already has these
-    registered (e.g. because you ran this example before)."""
-    builtins = _gql("{ builtInEvaluators { id name } }", {})["builtInEvaluators"]
-    if not builtins:
-        raise RuntimeError(
-            "No builtin evaluators found on this server -- is it a fresh, empty database?"
-        )
-    placeholder_id = builtins[0]["id"]
-
-    existing = _gql(
-        """
-          query($id: ID!) {
-            node(id: $id) {
-              ... on Dataset { datasetEvaluators { edges { node { id name } } } }
-            }
-          }
-        """,
-        {"id": dataset_id},
-    )["node"]["datasetEvaluators"]["edges"]
-    existing_by_name = {edge["node"]["name"]: edge["node"]["id"] for edge in existing}
-
-    for name, weight in WEIGHTS.items():
-        if name in existing_by_name:
-            dataset_evaluator_id = existing_by_name[name]
-        else:
-            created = _gql(
-                """
-                  mutation($input: CreateDatasetBuiltinEvaluatorInput!) {
-                    createDatasetBuiltinEvaluator(input: $input) { evaluator { id } }
-                  }
-                """,
-                {
-                    "input": {
-                        "datasetId": dataset_id,
-                        "evaluatorId": placeholder_id,
-                        "name": name,
-                        "inputMapping": {"literalMapping": {}, "pathMapping": {}},
-                        "description": f"Weight holder for '{name}' (see examples/weighted_experiment_ratings).",
-                    }
-                },
-            )
-            dataset_evaluator_id = created["createDatasetBuiltinEvaluator"]["evaluator"]["id"]
-
-        result = _gql(
-            """
-              mutation($input: SetDatasetEvaluatorWeightInput!) {
-                setDatasetEvaluatorWeight(input: $input) { evaluator { name weight } }
-              }
-            """,
-            {"input": {"datasetEvaluatorId": dataset_evaluator_id, "weight": weight}},
-        )
-        updated = result["setDatasetEvaluatorWeight"]["evaluator"]
-        print(f"  weighted indicator: {updated['name']} = {updated['weight']}")
-
-
 async def main() -> None:
     client = AsyncClient(base_url=PHOENIX_BASE_URL)
 
@@ -159,14 +93,12 @@ async def main() -> None:
     )
     print(f"Dataset created: {dataset.id}")
 
-    print("Registering weighted rating indicators...")
-    register_weighted_indicators(dataset.id)
-
-    print("\nRunning experiment...")
-    await async_run_experiment(
+    print("\nRunning weighted experiment...")
+    await async_run_weighted_experiment(
         dataset=dataset,
         task=support_bot_task,
         evaluators=[keyword_coverage, on_topic, conciseness],
+        weights=WEIGHTS,
         experiment_name="weighted-rating-example",
         experiment_description="Toy example: weighted rating over heuristic evaluators, no API key required.",
         client=client,

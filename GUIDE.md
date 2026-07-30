@@ -21,6 +21,7 @@ Branch: [`feat/weighted-experiment-ratings`](https://github.com/Erchodev/phoenix
 |---|---|
 | `DatasetEvaluators.weight` (DB + GraphQL) | A nullable weight on each evaluator attached to a dataset. `null`/unset = excluded from the rating — same opt-in convention as the feature overall: no weights configured, nothing changes. |
 | `setDatasetEvaluatorWeight` mutation | Sets (or clears) a `DatasetEvaluator`'s weight. Deliberately a standalone mutation, not folded into evaluator create/update — weighting is orthogonal to how an evaluator is defined. |
+| `run_weighted_experiment` / `async_run_weighted_experiment` (Python SDK) | One-call convenience in `phoenix.client.experiments`: pass a `weights={name: weight}` dict alongside your `task`/`evaluators` and it registers the weights *and* runs the experiment — no manual GraphQL needed. This is the easiest way in; see [Step 2](#step-2--set-weights-and-run-an-experiment-in-one-call). |
 | `ExperimentRun.rating` | Per-example weighted rating: `score` (0–1), `band` (`ready` / `needs_tweaking` / `needs_rework`), and a `breakdown` (one entry per weighted indicator that had a score for that example: its own score, weight, weight *share*, and *contribution* to the final score). |
 | `Experiment.rating` | The mean of every example's rating for that experiment, plus `nExamplesRated` / `nExamplesTotal`. |
 | UI: weight dialog | Dataset → **Evaluators** tab → **⋮** on a row → **Set Weight**. New "weight" column in that table. |
@@ -116,18 +117,73 @@ on it directly: open your dataset → **Evaluators** tab → attach an
 **LLM**, **Code**, or **Built-in** evaluator. Each one gets a
 dataset-scoped *name* (e.g. `groundedness`) — that name is what weighting
 keys off, and it's also the name any custom evaluator you pass to
-`run_experiment` (see Step 3) must match.
+`run_weighted_experiment` (see Step 2) must match.
 
-### Step 2 — Set weights
+### Step 2 — Set weights and run an experiment, in one call
 
-For each evaluator whose score should count toward the rating: **⋮** menu
-on its row → **Set Weight** → enter a positive number (any positive
-number works — only the *ratio* between weights matters, so `3`/`3`/`1`
-means the same thing as `30`/`30`/`10`). Leave an evaluator's weight
-unset to exclude it from the rating while still letting it run and record
-its own score independently.
+The easiest path — and the recommended one — is the SDK helper, which
+handles weight registration for you:
 
-Same thing via GraphQL, if you'd rather script it:
+```python
+from phoenix.client import AsyncClient
+from phoenix.client.experiments import async_run_weighted_experiment
+
+async def groundedness(output, input):
+    # your own scoring logic — anything that returns a score 0-1
+    ...
+    return {"score": score, "label": label, "explanation": explanation}
+
+client = AsyncClient(base_url="http://localhost:6006/")
+dataset = await client.datasets.get_dataset(dataset="your-dataset-name")
+
+await async_run_weighted_experiment(
+    dataset=dataset,
+    task=your_task_function,
+    evaluators=[groundedness, correctness, context_relevance],
+    weights={"groundedness": 3, "correctness": 3, "context_relevance": 1},
+    client=client,
+)
+```
+
+That's it — no GraphQL, no separate weight-setting step. `weights` keys
+are indicator names; values are relative weights (only the *ratio*
+matters, so `3`/`3`/`1` means the same thing as `30`/`30`/`10`). Leave a
+scored indicator out of `weights` entirely to exclude it from the rating
+while still letting it run and record its own score independently. A
+sync `run_weighted_experiment` exists too, for non-`async` tasks/evaluators.
+
+The important nuance: **the name Phoenix stores for each evaluator's
+score is the Python function's `__name__`** (or an explicit name if you
+pass evaluators as a `dict`) — that's what has to match a key in
+`weights`. Under the hood, `run_weighted_experiment` creates a
+lightweight placeholder `DatasetEvaluator` for any weighted name that
+doesn't already have one (it doesn't have to be the thing that actually
+produces the score — your own Python function does that) and calls
+`setDatasetEvaluatorWeight` on it; it's idempotent, so calling it again
+against the same dataset just updates the existing weights rather than
+erroring.
+
+A complete, runnable, **no-API-key-required** worked example lives at
+[`examples/weighted_experiment_ratings/run_weighted_eval_example.py`](examples/weighted_experiment_ratings/run_weighted_eval_example.py).
+With a Phoenix server from this fork running:
+
+```bash
+python examples/weighted_experiment_ratings/run_weighted_eval_example.py
+```
+
+It creates a tiny toy dataset, then calls `async_run_weighted_experiment`
+with three heuristic evaluators (`keyword_coverage=3`, `on_topic=2`,
+`conciseness=1`) and prints the URLs to view the result — end to end in a
+few seconds, using plain Python heuristics instead of an LLM so there's
+nothing to configure first.
+
+### Step 3 — Alternatives (manual weight-setting, or evaluators run by Phoenix)
+
+If you'd rather set weights via the UI: dataset → **Evaluators** tab →
+**⋮** on a row → **Set Weight**. Or via GraphQL directly, if you want to
+manage weights independently of running an experiment (e.g. from a CI
+step, or before evaluators defined *in* Phoenix run automatically as part
+of an experiment you launch from the UI's **Experiment** button):
 
 ```graphql
 mutation {
@@ -139,70 +195,11 @@ mutation {
 }
 ```
 
-Pass `weight: null` to clear it.
-
-### Step 3 — Run an experiment
-
-Two ways to produce scores, and they compose:
-
-**A. Evaluators defined in Phoenix** (Step 1's LLM/Code/Built-in
-evaluators) run automatically as part of the experiment when you launch
-it from the UI's **Experiment** button, or via
-`phoenix.client.experiments.run_experiment(..., evaluators=None)` and
-letting Phoenix invoke the attached ones.
-
-**B. Your own Python evaluator functions**, passed directly to
-`run_experiment`/`async_run_experiment` — useful if you already have
-judge logic (a specific LLM client, a custom rubric, whatever) you don't
-want to re-implement as a Phoenix-native evaluator:
-
-```python
-from phoenix.client import AsyncClient
-from phoenix.client.experiments import async_run_experiment
-
-async def groundedness(output, input):
-    # your own scoring logic — anything that returns a score 0-1
-    ...
-    return {"score": score, "label": label, "explanation": explanation}
-
-client = AsyncClient(base_url="http://localhost:6006/")
-dataset = await client.datasets.get_dataset(dataset="your-dataset-name")
-
-await async_run_experiment(
-    dataset=dataset,
-    task=your_task_function,
-    evaluators=[groundedness, correctness, context_relevance],
-    client=client,
-)
-```
-
-The important nuance: **the name Phoenix stores for each evaluator's
-score is the Python function's `__name__`** (or an explicit name if you
-pass evaluators as a `dict`). For the weight from Step 2 to apply, that
-name has to match a `DatasetEvaluator.name` you set a weight on — the
-`DatasetEvaluator` row itself never has to be the thing that actually
-produces the score; it can be a lightweight placeholder that exists
-purely to hold the weight, while your own Python function does the real
-scoring. This is exactly how the demo script referenced below works: it
-reuses an existing `exact_match` built-in evaluator as a bare weight
-holder for `groundedness`/`correctness`/`context_relevance`, while three
-custom async functions do the actual judging.
-
-A complete, runnable, **no-API-key-required** worked example (dataset
-creation, weight registration via GraphQL, custom evaluators, running the
-experiment) lives at
-[`examples/weighted_experiment_ratings/run_weighted_eval_example.py`](examples/weighted_experiment_ratings/run_weighted_eval_example.py).
-With a Phoenix server from this fork running:
-
-```bash
-python examples/weighted_experiment_ratings/run_weighted_eval_example.py
-```
-
-It creates a tiny toy dataset, registers three weighted heuristic
-evaluators (`keyword_coverage=3`, `on_topic=2`, `conciseness=1`), runs the
-experiment, and prints the URLs to view the result — end to end in a few
-seconds, using plain Python heuristics instead of an LLM so there's
-nothing to configure first.
+Pass `weight: null` to clear it. `set_dataset_evaluator_weights` /
+`async_set_dataset_evaluator_weights` (same module as the helper above)
+wrap this same call if you want the "just register weights" half without
+also running the experiment — e.g. to weight evaluators that Phoenix
+itself runs, rather than ones you pass in.
 
 ### Step 4 — Read the rating
 
@@ -278,6 +275,7 @@ at `http://localhost:6006/graphql` once the server is running.
 | `src/phoenix/server/api/types/ExperimentRating.py` | GraphQL types: `ExampleRating`, `ExperimentRating`, `RatingBreakdownEntry` |
 | `src/phoenix/server/api/types/Evaluator.py` | `DatasetEvaluator.weight` field |
 | `src/phoenix/server/api/mutations/evaluator_mutations.py` | `setDatasetEvaluatorWeight` mutation |
+| `packages/phoenix-client/src/phoenix/client/experiments/weighted.py` | SDK ergonomics: `run_weighted_experiment`, `async_run_weighted_experiment`, `set_dataset_evaluator_weights`, `async_set_dataset_evaluator_weights` |
 
 **Frontend (TypeScript/React)**
 
