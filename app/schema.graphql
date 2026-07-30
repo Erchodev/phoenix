@@ -1703,6 +1703,12 @@ input EvaluatorSort {
   dir: SortDir!
 }
 
+type ExampleRating {
+  score: Float!
+  band: String!
+  breakdown: [RatingBreakdownEntry!]!
+}
+
 interface ExampleRevision {
   input: JSON!
   output: JSON!
@@ -1930,6 +1936,7 @@ type ExperimentRun implements Node {
   error: String
   latencyMs: Float!
   annotations(first: Int = 50, last: Int, after: String, before: String): ExperimentRunAnnotationConnection!
+  rating: ExampleRating
   trace: Trace
   example: DatasetExample!
   costSummary: SpanCostSummary!
@@ -3639,6 +3646,14 @@ type Query {
   evaluatorCount: Int!
   sandboxBackends: [SandboxBackendInfo!]!
   sandboxProviders: [SandboxProvider!]!
+}
+
+type RatingBreakdownEntry {
+  name: String!
+  score: Float!
+  weight: Float!
+  weightShare: Float!
+  contribution: Float!
 }
 
 """

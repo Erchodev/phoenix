@@ -50,6 +50,7 @@ from .experiment_repeated_run_group_annotation_summaries import (
 from .experiment_repeated_run_groups import ExperimentRepeatedRunGroupsDataLoader
 from .experiment_run_annotations import ExperimentRunAnnotations
 from .experiment_run_counts import ExperimentRunCountsDataLoader
+from .experiment_run_ratings import ExperimentRunRatingsDataLoader
 from .experiment_runs_by_experiment_and_example import (
     ExperimentRunsByExperimentAndExampleDataLoader,
 )
@@ -205,6 +206,7 @@ class DataLoaders:
     experiment_run_annotations: ExperimentRunAnnotations
     experiment_run_counts: ExperimentRunCountsDataLoader
     experiment_run_fields: TableFieldsDataLoader
+    experiment_run_ratings: ExperimentRunRatingsDataLoader
     experiment_runs_by_experiment_and_example: ExperimentRunsByExperimentAndExampleDataLoader
     experiment_sequence_number: ExperimentSequenceNumberDataLoader
     generative_model_fields: TableFieldsDataLoader
@@ -366,6 +368,7 @@ def build_data_loaders(
         experiment_run_annotations=ExperimentRunAnnotations(db),
         experiment_run_counts=ExperimentRunCountsDataLoader(db),
         experiment_run_fields=TableFieldsDataLoader(db, models.ExperimentRun),
+        experiment_run_ratings=ExperimentRunRatingsDataLoader(db),
         experiment_runs_by_experiment_and_example=ExperimentRunsByExperimentAndExampleDataLoader(
             db
         ),

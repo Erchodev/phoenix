@@ -1034,6 +1034,7 @@ async def assign_exact_match_builtin_evaluator_to_dataset(
         name: Optional[Identifier] = None,
         input_mapping: Optional[InputMapping] = None,
         output_configs: Optional[list[OutputConfigType]] = None,
+        weight: Optional[float] = None,
     ) -> models.DatasetEvaluators:
         async with db() as session:
             # Look up the builtin evaluator ID by key from the database
@@ -1073,6 +1074,7 @@ async def assign_exact_match_builtin_evaluator_to_dataset(
                 name=resolved_name,
                 input_mapping=resolved_mapping,
                 output_configs=resolved_output_configs,
+                weight=weight,
                 project=models.Project(
                     name="exact-match-evaluator-project",
                     description="Project for builtin evaluator",

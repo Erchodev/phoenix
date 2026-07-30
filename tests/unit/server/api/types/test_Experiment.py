@@ -8,6 +8,8 @@ from sqlalchemy import select
 from strawberry.relay import GlobalID
 
 from phoenix.db import models
+from phoenix.db.types.evaluators import InputMapping
+from phoenix.db.types.identifier import Identifier
 from phoenix.server.api.types.Experiment import Experiment
 from phoenix.server.api.types.pagination import Cursor, CursorSortColumn, CursorSortColumnDataType
 from phoenix.server.types import DbSessionFactory
@@ -1639,3 +1641,207 @@ async def experiments_with_runs(db: DbSessionFactory) -> None:
         ]
         session.add_all(experiment_runs)
         await session.flush()
+
+
+@pytest.fixture
+async def experiment_with_weighted_evaluators(
+    db: DbSessionFactory,
+    synced_builtin_evaluators: Any,
+) -> dict[str, int]:
+    """
+    One dataset, two examples, one experiment, one run per example.
+    Two dataset evaluators are configured with weights ("groundedness"=3,
+    "fluidity"=1); annotations matching those names are recorded on the runs.
+
+    Run for example 1: groundedness=1.0, fluidity=0.0 -> weighted rating 0.75
+    Run for example 2: groundedness=0.0, no fluidity score -> renormalized rating 0.0
+    """
+    async with db() as session:
+        dataset = models.Dataset(name="weighted-rating-dataset", metadata_={})
+        session.add(dataset)
+        await session.flush()
+
+        examples = [
+            models.DatasetExample(
+                dataset_id=dataset.id,
+                created_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            )
+            for _ in range(2)
+        ]
+        session.add_all(examples)
+        await session.flush()
+
+        version = models.DatasetVersion(dataset_id=dataset.id, metadata_={})
+        session.add(version)
+        await session.flush()
+
+        session.add_all(
+            models.DatasetExampleRevision(
+                dataset_example_id=example.id,
+                dataset_version_id=version.id,
+                input={"input": "input"},
+                output={"output": "output"},
+                metadata_={},
+                revision_kind="CREATE",
+            )
+            for example in examples
+        )
+
+        experiment = models.Experiment(
+            dataset_id=dataset.id,
+            dataset_version_id=version.id,
+            name="weighted-rating-experiment",
+            repetitions=1,
+            metadata_={},
+        )
+        session.add(experiment)
+        await session.flush()
+
+        runs = [
+            models.ExperimentRun(
+                experiment_id=experiment.id,
+                dataset_example_id=example.id,
+                output={"output-key": "output-value"},
+                repetition_number=1,
+                start_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                end_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            )
+            for example in examples
+        ]
+        session.add_all(runs)
+        await session.flush()
+
+        session.add_all(
+            [
+                models.ExperimentRunAnnotation(
+                    experiment_run_id=runs[0].id,
+                    name="groundedness",
+                    annotator_kind="CODE",
+                    score=1.0,
+                    metadata_={},
+                    start_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                    end_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                ),
+                models.ExperimentRunAnnotation(
+                    experiment_run_id=runs[0].id,
+                    name="fluidity",
+                    annotator_kind="CODE",
+                    score=0.0,
+                    metadata_={},
+                    start_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                    end_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                ),
+                models.ExperimentRunAnnotation(
+                    experiment_run_id=runs[1].id,
+                    name="groundedness",
+                    annotator_kind="CODE",
+                    score=0.0,
+                    metadata_={},
+                    start_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                    end_time=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                ),
+            ]
+        )
+        await session.flush()
+
+        exact_match_id = await session.scalar(
+            select(models.BuiltinEvaluator.id).where(models.BuiltinEvaluator.key == "exact_match")
+        )
+        assert exact_match_id is not None, "ExactMatch builtin evaluator not found in database"
+
+        session.add_all(
+            [
+                models.DatasetEvaluators(
+                    dataset_id=dataset.id,
+                    evaluator_id=exact_match_id,
+                    name=Identifier(root="groundedness"),
+                    weight=3.0,
+                    input_mapping=InputMapping(literal_mapping={}, path_mapping={}),
+                    project=models.Project(name="weighted-rating-groundedness-project"),
+                ),
+                models.DatasetEvaluators(
+                    dataset_id=dataset.id,
+                    evaluator_id=exact_match_id,
+                    name=Identifier(root="fluidity"),
+                    weight=1.0,
+                    input_mapping=InputMapping(literal_mapping={}, path_mapping={}),
+                    project=models.Project(name="weighted-rating-fluidity-project"),
+                ),
+            ]
+        )
+        await session.flush()
+
+        # Capture plain ints before the session closes -- accessing ORM
+        # attributes on a detached instance after the `async with` block
+        # exits is unsafe under async SQLAlchemy.
+        experiment_id = experiment.id
+        run_1_id = runs[0].id
+        run_2_id = runs[1].id
+
+    return {"experiment_id": experiment_id, "run_1_id": run_1_id, "run_2_id": run_2_id}
+
+
+class TestExperimentRunRating:
+    async def test_rating_is_computed_and_renormalized_per_run(
+        self,
+        gql_client: AsyncGraphQLClient,
+        experiment_with_weighted_evaluators: dict[str, int],
+    ) -> None:
+        run_1_gid = str(
+            GlobalID(
+                type_name="ExperimentRun",
+                node_id=str(experiment_with_weighted_evaluators["run_1_id"]),
+            )
+        )
+        run_2_gid = str(
+            GlobalID(
+                type_name="ExperimentRun",
+                node_id=str(experiment_with_weighted_evaluators["run_2_id"]),
+            )
+        )
+        query = """
+          query ($id: ID!) {
+            node(id: $id) {
+              ... on ExperimentRun {
+                rating {
+                  score
+                  band
+                  breakdown { name score weight weightShare contribution }
+                }
+              }
+            }
+          }
+        """
+        response = await gql_client.execute(query, {"id": run_1_gid})
+        assert not response.errors
+        assert response.data == {
+            "node": {
+                "rating": {
+                    "score": 0.75,
+                    "band": "needs_tweaking",
+                    "breakdown": [
+                        {
+                            "name": "groundedness",
+                            "score": 1.0,
+                            "weight": 3.0,
+                            "weightShare": 0.75,
+                            "contribution": 0.75,
+                        },
+                        {
+                            "name": "fluidity",
+                            "score": 0.0,
+                            "weight": 1.0,
+                            "weightShare": 0.25,
+                            "contribution": 0.0,
+                        },
+                    ],
+                }
+            }
+        }
+
+        response = await gql_client.execute(query, {"id": run_2_gid})
+        assert not response.errors
+        rating = response.data["node"]["rating"]
+        assert rating["score"] == 0.0
+        assert rating["band"] == "needs_rework"
+        assert [b["name"] for b in rating["breakdown"]] == ["groundedness"]

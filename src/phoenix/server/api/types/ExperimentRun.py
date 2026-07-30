@@ -12,6 +12,7 @@ from strawberry.types import Info
 from phoenix.db import models
 from phoenix.server.api.context import Context
 from phoenix.server.api.types.CostBreakdown import CostBreakdown
+from phoenix.server.api.types.ExperimentRating import ExampleRating
 from phoenix.server.api.types.ExperimentRunAnnotation import ExperimentRunAnnotation
 from phoenix.server.api.types.pagination import (
     ConnectionArgs,
@@ -141,6 +142,10 @@ class ExperimentRun(Node):
             ],
             args,
         )
+
+    @strawberry.field
+    async def rating(self, info: Info[Context, None]) -> Optional[ExampleRating]:
+        return await info.context.data_loaders.experiment_run_ratings.load(self.id)
 
     @strawberry.field
     async def trace(
