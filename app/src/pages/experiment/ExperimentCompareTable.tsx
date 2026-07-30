@@ -37,6 +37,7 @@ import {
 } from "@phoenix/components";
 import type { AnnotationConfig } from "@phoenix/components/annotation";
 import { RatingBadge } from "@phoenix/components/core/badge/RatingBadge";
+import { RatingSummaryCard } from "@phoenix/components/core/badge/RatingSummaryCard";
 import { Truncate } from "@phoenix/components/core/utility/Truncate";
 import {
   calculateAnnotationListHeight,
@@ -252,6 +253,12 @@ export function ExperimentCompareTable(props: ExampleCompareTableProps) {
                     annotationSummaries {
                       annotationName
                       meanScore
+                    }
+                    rating {
+                      score
+                      band
+                      nExamplesRated
+                      nExamplesTotal
                     }
                   }
                 }
@@ -583,6 +590,22 @@ export function ExperimentCompareTable(props: ExampleCompareTableProps) {
   return (
     <View overflow="auto">
       <Flex direction="column" height="100%">
+        {baseExperiment?.rating != null && (
+          <View
+            paddingTop="size-150"
+            paddingStart="size-200"
+            paddingEnd="size-200"
+            flex="none"
+          >
+            <RatingSummaryCard
+              score={baseExperiment.rating.score}
+              band={baseExperiment.rating.band}
+              nExamplesRated={baseExperiment.rating.nExamplesRated}
+              nExamplesTotal={baseExperiment.rating.nExamplesTotal}
+              label={baseExperiment.name}
+            />
+          </View>
+        )}
         <View
           paddingTop="size-100"
           paddingBottom="size-100"
@@ -958,20 +981,49 @@ function ExperimentRunOutputCell({
           <RatingBadge score={run.rating.score} band={run.rating.band} />
           <Tooltip>
             <TooltipArrow />
-            <Flex direction="column" gap="size-50">
-              {run.rating.breakdown.map((entry) => (
-                <Flex
-                  key={entry.name}
-                  direction="row"
-                  gap="size-100"
-                  justifyContent="space-between"
-                >
-                  <Text size="XS">{entry.name}</Text>
-                  <Text size="XS" color="text-700">
-                    {`${entry.score.toFixed(2)} × ${Math.round(entry.weightShare * 100)}% = ${entry.contribution.toFixed(2)}`}
-                  </Text>
-                </Flex>
-              ))}
+            <Flex direction="column" gap="size-75" minWidth="200px">
+              <Text size="XS" weight="heavy" color="text-700">
+                Rating breakdown
+              </Text>
+              {run.rating.breakdown.map((entry) => {
+                const barColor =
+                  entry.score >= 0.8
+                    ? "var(--global-color-success)"
+                    : entry.score >= 0.5
+                      ? "var(--global-color-warning)"
+                      : "var(--global-color-danger)";
+                return (
+                  <Flex key={entry.name} direction="column" gap="size-25">
+                    <Flex
+                      direction="row"
+                      gap="size-100"
+                      justifyContent="space-between"
+                    >
+                      <Text size="XS">{entry.name}</Text>
+                      <Text size="XS" color="text-700">
+                        {`${Math.round(entry.score * 100)}% · wt ${Math.round(entry.weightShare * 100)}%`}
+                      </Text>
+                    </Flex>
+                    <div
+                      style={{
+                        height: 4,
+                        borderRadius: 2,
+                        background: "var(--global-color-gray-300)",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: "100%",
+                          width: `${Math.max(0, Math.min(1, entry.score)) * 100}%`,
+                          background: barColor,
+                          borderRadius: 2,
+                        }}
+                      />
+                    </div>
+                  </Flex>
+                );
+              })}
             </Flex>
           </Tooltip>
         </TooltipTrigger>

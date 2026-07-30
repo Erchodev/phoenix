@@ -28,7 +28,7 @@ import {
   View,
 } from "@phoenix/components";
 import { JSONBlock } from "@phoenix/components/code";
-import { RatingBadge } from "@phoenix/components/core/badge/RatingBadge";
+import { RatingSummaryCard } from "@phoenix/components/core/badge/RatingSummaryCard";
 import { CopyToClipboardButton } from "@phoenix/components/core/copy";
 import { Skeleton } from "@phoenix/components/core/loading";
 import { LoadMoreButton } from "@phoenix/components/core/LoadMoreButton";
@@ -541,6 +541,17 @@ function ExperimentDetailsDialogContent({
           overflow-y: auto;
         `}
       >
+        {experiment.rating != null && (
+          <View paddingX="size-200" paddingTop="size-200">
+            <RatingSummaryCard
+              score={experiment.rating.score}
+              band={experiment.rating.band}
+              nExamplesRated={experiment.rating.nExamplesRated}
+              nExamplesTotal={experiment.rating.nExamplesTotal}
+              label="Experiment rating"
+            />
+          </View>
+        )}
         <DisclosureGroup
           defaultExpandedKeys={[
             "overview",
@@ -609,20 +620,6 @@ function ExperimentDetailsDialogContent({
                 {experiment.costSummary?.total?.tokens != null && (
                   <DetailRow label="Total Tokens">
                     {intFormatter(experiment.costSummary.total.tokens)}
-                  </DetailRow>
-                )}
-                {experiment.rating != null && (
-                  <DetailRow label="Rating">
-                    <Flex direction="row" gap="size-100" alignItems="center">
-                      <RatingBadge
-                        score={experiment.rating.score}
-                        band={experiment.rating.band}
-                        showLabel
-                      />
-                      <Text size="S" color="text-700">
-                        {`${experiment.rating.nExamplesRated} / ${experiment.rating.nExamplesTotal} examples rated`}
-                      </Text>
-                    </Flex>
                   </DetailRow>
                 )}
                 {experiment.metadata != null && (
