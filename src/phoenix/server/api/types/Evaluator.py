@@ -915,6 +915,14 @@ class DatasetEvaluator(Node):
         return Identifier(record.name.root)
 
     @strawberry.field
+    async def weight(
+        self,
+        info: Info[Context, None],
+    ) -> Optional[float]:
+        record = await self._get_record(info)
+        return record.weight
+
+    @strawberry.field
     async def updated_at(
         self,
         info: Info[Context, None],

@@ -1036,6 +1036,7 @@ type DatasetEvaluator implements Node {
   """The Globally Unique ID of this object"""
   id: ID!
   name: Identifier!
+  weight: Float
   updatedAt: DateTime!
   dataset: Dataset!
   evaluator: Evaluator!

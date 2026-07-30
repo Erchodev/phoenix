@@ -1465,3 +1465,57 @@ class TestCodeEvaluatorVersionGraphQLTraversal:
         looked_up = ce["version"]
         assert looked_up["id"] == v1_gid
         assert looked_up["sequenceNumber"] == 1
+
+
+class TestDatasetEvaluatorWeight:
+    async def test_weight_defaults_to_null_and_reflects_stored_value(
+        self,
+        db: DbSessionFactory,
+        gql_client: AsyncGraphQLClient,
+    ) -> None:
+        async with db() as session:
+            dataset = models.Dataset(name="weight-field-test-dataset", metadata_={})
+            session.add(dataset)
+            await session.flush()
+            evaluator = models.BuiltinEvaluator(
+                kind="BUILTIN",
+                name=Identifier(root="weight-field-test-evaluator"),
+                metadata_={},
+                key="weight-field-test-key",
+                input_schema={},
+                output_configs=[],
+            )
+            session.add(evaluator)
+            await session.flush()
+
+            dataset_evaluator = models.DatasetEvaluators(
+                dataset_id=dataset.id,
+                evaluator_id=evaluator.id,
+                name=Identifier(root="groundedness"),
+                input_mapping=InputMapping(literal_mapping={}, path_mapping={}),
+                project=models.Project(name="weight-field-test-project"),
+            )
+            session.add(dataset_evaluator)
+            await session.flush()
+            dataset_evaluator_id = dataset_evaluator.id
+
+        query = """
+          query ($id: ID!) {
+            node(id: $id) {
+              ... on DatasetEvaluator { weight }
+            }
+          }
+        """
+        gid = str(GlobalID(type_name="DatasetEvaluator", node_id=str(dataset_evaluator_id)))
+        response = await gql_client.execute(query, {"id": gid})
+        assert not response.errors
+        assert response.data == {"node": {"weight": None}}
+
+        async with db() as session:
+            record = await session.get(models.DatasetEvaluators, dataset_evaluator_id)
+            assert record is not None
+            record.weight = 3.5
+
+        response = await gql_client.execute(query, {"id": gid})
+        assert not response.errors
+        assert response.data == {"node": {"weight": 3.5}}
