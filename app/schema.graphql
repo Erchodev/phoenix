@@ -2446,6 +2446,7 @@ type Mutation {
   createDocumentAnnotations(input: [CreateDocumentAnnotationInput!]!): DocumentAnnotationMutationPayload!
   patchDocumentAnnotations(input: [PatchAnnotationInput!]!): DocumentAnnotationMutationPayload!
   deleteDocumentAnnotations(input: DeleteAnnotationsInput!): DocumentAnnotationMutationPayload!
+  setDatasetEvaluatorWeight(input: SetDatasetEvaluatorWeightInput!): SetDatasetEvaluatorWeightPayload!
   createDatasetLlmEvaluator(input: CreateDatasetLLMEvaluatorInput!): DatasetEvaluatorMutationPayload!
   updateDatasetLlmEvaluator(input: UpdateDatasetLLMEvaluatorInput!): DatasetEvaluatorMutationPayload!
   deleteDatasetEvaluators(input: DeleteDatasetEvaluatorsInput!): DeleteDatasetEvaluatorsPayload!
@@ -3864,6 +3865,16 @@ input SetAgentAssistantEnabledInput {
 input SetAgentTraceRecordingInput {
   allowLocalTraces: Boolean!
   allowRemoteExport: Boolean!
+}
+
+input SetDatasetEvaluatorWeightInput {
+  datasetEvaluatorId: ID!
+  weight: Float = null
+}
+
+type SetDatasetEvaluatorWeightPayload {
+  evaluator: DatasetEvaluator!
+  query: Query!
 }
 
 input SetDatasetExampleSplitsInput {

@@ -344,6 +344,18 @@ class DatasetEvaluatorMutationPayload:
 
 
 @strawberry.input
+class SetDatasetEvaluatorWeightInput:
+    dataset_evaluator_id: GlobalID
+    weight: Optional[float] = None
+
+
+@strawberry.type
+class SetDatasetEvaluatorWeightPayload:
+    evaluator: DatasetEvaluator
+    query: Query
+
+
+@strawberry.input
 class CreateDatasetBuiltinEvaluatorInput:
     dataset_id: GlobalID
     evaluator_id: GlobalID
@@ -451,6 +463,26 @@ class CreateCodeEvaluatorVersionPayload:
 
 @strawberry.type
 class EvaluatorMutationMixin:
+    @strawberry.mutation(permission_classes=[IsNotReadOnly, IsNotViewer, IsLocked])  # type: ignore
+    async def set_dataset_evaluator_weight(
+        self, info: Info[Context, None], input: SetDatasetEvaluatorWeightInput
+    ) -> SetDatasetEvaluatorWeightPayload:
+        if input.weight is not None and input.weight <= 0:
+            raise BadRequest("weight must be a positive number")
+        dataset_evaluator_rowid = from_global_id_with_expected_type(
+            global_id=input.dataset_evaluator_id,
+            expected_type_name=DatasetEvaluator.__name__,
+        )
+        async with info.context.db() as session:
+            dataset_evaluator = await session.get(models.DatasetEvaluators, dataset_evaluator_rowid)
+            if dataset_evaluator is None:
+                raise NotFound(f"DatasetEvaluator with id {input.dataset_evaluator_id} not found")
+            dataset_evaluator.weight = input.weight
+        return SetDatasetEvaluatorWeightPayload(
+            evaluator=DatasetEvaluator(id=dataset_evaluator_rowid),
+            query=Query(),
+        )
+
     @strawberry.mutation(permission_classes=[IsNotReadOnly, IsNotViewer, IsLocked])  # type: ignore
     async def create_dataset_llm_evaluator(
         self, info: Info[Context, None], input: CreateDatasetLLMEvaluatorInput

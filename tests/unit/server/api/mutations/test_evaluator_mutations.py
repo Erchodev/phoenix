@@ -3976,3 +3976,62 @@ class TestMultiOutputEvaluators:
             assert len(builtin_evaluator.output_configs) >= 1
             config_types = {c.name: c.type for c in builtin_evaluator.output_configs}
             assert config_types.get(base_config_name) == "CONTINUOUS"
+
+
+class TestSetDatasetEvaluatorWeight:
+    _MUTATION = """
+      mutation($input: SetDatasetEvaluatorWeightInput!) {
+        setDatasetEvaluatorWeight(input: $input) {
+          evaluator { id weight }
+          query { __typename }
+        }
+      }
+    """
+
+    async def test_sets_and_clears_weight(
+        self,
+        db: DbSessionFactory,
+        gql_client: AsyncGraphQLClient,
+        empty_dataset: models.Dataset,
+        assign_exact_match_builtin_evaluator_to_dataset: Any,
+    ) -> None:
+        dataset_evaluator = await assign_exact_match_builtin_evaluator_to_dataset(empty_dataset.id)
+        gid = str(GlobalID(type_name="DatasetEvaluator", node_id=str(dataset_evaluator.id)))
+
+        result = await gql_client.execute(
+            self._MUTATION, {"input": {"datasetEvaluatorId": gid, "weight": 2.0}}
+        )
+        assert result.data and not result.errors
+        assert result.data["setDatasetEvaluatorWeight"]["evaluator"]["weight"] == 2.0
+
+        result = await gql_client.execute(
+            self._MUTATION, {"input": {"datasetEvaluatorId": gid, "weight": None}}
+        )
+        assert result.data and not result.errors
+        assert result.data["setDatasetEvaluatorWeight"]["evaluator"]["weight"] is None
+
+    async def test_rejects_non_positive_weight(
+        self,
+        db: DbSessionFactory,
+        gql_client: AsyncGraphQLClient,
+        empty_dataset: models.Dataset,
+        assign_exact_match_builtin_evaluator_to_dataset: Any,
+    ) -> None:
+        dataset_evaluator = await assign_exact_match_builtin_evaluator_to_dataset(empty_dataset.id)
+        gid = str(GlobalID(type_name="DatasetEvaluator", node_id=str(dataset_evaluator.id)))
+
+        result = await gql_client.execute(
+            self._MUTATION, {"input": {"datasetEvaluatorId": gid, "weight": 0}}
+        )
+        assert result.errors
+        assert "positive" in result.errors[0].message
+
+    async def test_not_found_raises(
+        self,
+        gql_client: AsyncGraphQLClient,
+    ) -> None:
+        gid = str(GlobalID(type_name="DatasetEvaluator", node_id="999999"))
+        result = await gql_client.execute(
+            self._MUTATION, {"input": {"datasetEvaluatorId": gid, "weight": 1.0}}
+        )
+        assert result.errors
